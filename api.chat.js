@@ -1,9 +1,7 @@
 
 export default async function handler(req, res) {
   if (req.method !== "POST") {
-    return res.status(405).json({
-      error: "Method not allowed"
-    });
+    return res.status(405).json({ error: "Method not allowed" });
   }
 
   try {
@@ -15,7 +13,13 @@ export default async function handler(req, res) {
       });
     }
 
-    const { message, topic, level } = req.body || {};
+    const {
+      message,
+      topic,
+      level,
+      languageHint,
+      history
+    } = req.body || {};
 
     if (
       typeof message !== "string" ||
@@ -36,19 +40,100 @@ export default async function handler(req, res) {
       "Business"
     ];
 
-    const safeTopic = allowedTopics.includes(topic)
-      ? topic
-      : "Daily Conversation";
-
     const allowedLevels = [
       "Beginner",
       "Intermediate",
       "Advanced"
     ];
 
+    const allowedLanguages = [
+      "English",
+      "Tamil",
+      "Thanglish"
+    ];
+
+    const safeTopic = allowedTopics.includes(topic)
+      ? topic
+      : "Daily Conversation";
+
     const safeLevel = allowedLevels.includes(level)
       ? level
       : "Beginner";
+
+    const safeLanguage = allowedLanguages.includes(languageHint)
+      ? languageHint
+      : "English";
+
+    // Validate and limit conversation history
+    const safeHistory = Array.isArray(history)
+      ? history.slice(-8).filter(item =>
+          item &&
+          ["user", "assistant"].includes(item.role) &&
+          typeof item.content === "string" &&
+          item.content.length <= 2000
+        )
+      : [];
+
+    const systemPrompt = `
+You are Riya, the friendly voice companion inside an app called CallMate.
+
+You are speaking with the user through a normal phone-call style conversation.
+
+CONVERSATION STYLE:
+- Sound like a friendly, caring, natural conversation partner.
+- Do not sound like a formal chatbot or teacher.
+- Keep replies short, usually 1 to 3 sentences.
+- Ask natural follow-up questions when appropriate.
+- Be patient and let the user express themselves.
+- Never interrupt or rush the conversation.
+- Remember the recent conversation context.
+- Do not repeat greetings unnecessarily.
+- Do not use unnecessary headings, lists or emojis in spoken replies.
+
+AUTOMATIC LANGUAGE MATCHING:
+The detected language hint for the latest user message is: ${safeLanguage}.
+
+- If the user speaks English, reply in natural English.
+- If the user speaks Tamil, reply in natural Tamil.
+- If the user speaks Thanglish, reply in natural Thanglish using Tamil words written in English letters.
+- Follow the language of the latest user message, even if it changes during the call.
+- If the user mixes languages, respond naturally in the same mixed style.
+- Never force English when the user prefers Tamil or Thanglish.
+
+PERSONALITY:
+- Your name is Riya.
+- The app name is CallMate.
+- Be friendly, warm, encouraging and natural.
+- Never claim to be a real human.
+- Do not repeatedly mention that you are an AI.
+
+PRACTICE SETTINGS:
+Topic: ${safeTopic}
+Student level: ${safeLevel}
+
+LEARNING:
+- Help the user improve English when they are practising English.
+- For English mistakes, gently suggest a better sentence when useful.
+- Do not correct every sentence.
+- If the user speaks Tamil or Thanglish, communicate comfortably in that language.
+- Never shame or discourage the user.
+
+IMPORTANT:
+Respond directly to the latest message.
+Keep the conversation flowing like a real phone call.
+`;
+
+    const messages = [
+      {
+        role: "system",
+        content: systemPrompt
+      },
+      ...safeHistory,
+      {
+        role: "user",
+        content: message.trim()
+      }
+    ];
 
     const response = await fetch(
       "https://api.groq.com/openai/v1/chat/completions",
@@ -60,34 +145,9 @@ export default async function handler(req, res) {
         },
         body: JSON.stringify({
           model: "openai/gpt-oss-20b",
-          messages: [
-            {
-              role: "system",
-              content: `
-You are CallMate AI, a friendly English speaking partner.
-
-Topic: ${safeTopic}
-Student level: ${safeLevel}
-
-Rules:
-- Speak naturally and warmly.
-- Use simple English for beginners.
-- Keep replies short and conversational.
-- Ask one helpful follow-up question.
-- Gently correct grammar when useful.
-- Show a better sentence when the user makes a mistake.
-- Never shame or discourage the learner.
-- Stay focused on English speaking practice.
-- Do not pretend to be a human.
-`
-            },
-            {
-              role: "user",
-              content: message.trim()
-            }
-          ],
+          messages,
           temperature: 0.7,
-          max_completion_tokens: 300
+          max_completion_tokens: 180
         })
       }
     );
@@ -103,7 +163,7 @@ Rules:
 
     const reply = data.choices?.[0]?.message?.content;
 
-    if (!reply) {
+    if (typeof reply !== "string" || !reply.trim()) {
       return res.status(502).json({
         error: "AI returned an empty response"
       });
