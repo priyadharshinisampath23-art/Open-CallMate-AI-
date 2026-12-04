@@ -1,0 +1,354 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#090817">
+<title>CallMate AI</title>
+
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{
+  font-family:Arial,sans-serif;
+  background:#090817;color:white;
+  min-height:100vh;display:flex;
+  justify-content:center;align-items:center;
+  padding:15px;
+}
+.app{
+  width:100%;max-width:430px;min-height:650px;
+  background:linear-gradient(160deg,#17112f,#090817);
+  border:1px solid #39275b;border-radius:28px;
+  padding:25px 20px;text-align:center;
+  box-shadow:0 15px 50px #0008;
+}
+.logo{font-size:30px;font-weight:bold;color:#c084fc;margin:12px}
+.sub{color:#aaa;font-size:14px;margin-bottom:25px}
+h2{margin:20px 0 10px}
+p{color:#bbb;line-height:1.6}
+.topics{
+ display:grid;grid-template-columns:1fr 1fr;
+ gap:10px;margin:22px 0;
+}
+.topic{
+ padding:15px 8px;border:1px solid #49336c;
+ border-radius:13px;background:#211638;color:white;
+ cursor:pointer;
+}
+.topic.active{background:#7134a8;border-color:#c084fc}
+select,button{
+ border:0;border-radius:12px;padding:13px;
+ font-size:15px;
+}
+select{
+ width:100%;background:#211638;color:white;
+ border:1px solid #49336c;margin:10px 0;
+}
+button{cursor:pointer;font-weight:bold}
+.primary{
+ background:linear-gradient(90deg,#9333ea,#c084fc);
+ color:white;width:100%;margin-top:12px;
+}
+.secondary{
+ background:#29213d;color:white;
+ border:1px solid #594078;margin:5px;
+}
+.hidden{display:none!important}
+.avatar{
+ width:125px;height:125px;border-radius:50%;
+ margin:35px auto 20px;
+ background:linear-gradient(135deg,#9333ea,#31204f);
+ display:flex;align-items:center;justify-content:center;
+ font-size:55px;box-shadow:0 0 35px #9333ea66;
+}
+.timer{font-size:25px;color:#c084fc;margin:15px}
+.status{color:#c084fc;margin:10px}
+.chat{
+ height:190px;overflow-y:auto;text-align:left;
+ background:#100d20;border:1px solid #302346;
+ border-radius:14px;padding:12px;margin:15px 0;
+}
+.msg{margin:9px 0;padding:10px;border-radius:10px;
+ background:#29213d;font-size:14px;line-height:1.5}
+.user{background:#4b2674;text-align:right}
+.controls{display:flex;justify-content:center;flex-wrap:wrap}
+input{
+ width:100%;padding:13px;border-radius:12px;
+ background:#211638;color:white;
+ border:1px solid #49336c;margin-top:10px;
+}
+small{color:#888;display:block;margin-top:18px}
+</style>
+</head>
+
+<body>
+<div class="app">
+
+<section id="home">
+ <div class="logo">💜 CallMate AI</div>
+ <p class="sub">Your personal English speaking partner</p>
+ <div class="avatar">🎧</div>
+ <h2>Let's Practice English!</h2>
+ <p>Improve your English through natural conversations.</p>
+
+ <div class="topics" id="topics">
+  <button class="topic active">Daily Conversation</button>
+  <button class="topic">Job Interview</button>
+  <button class="topic">Travel</button>
+  <button class="topic">Friends</button>
+  <button class="topic">Education</button>
+  <button class="topic">Business</button>
+ </div>
+
+ <select id="level">
+  <option>Beginner</option>
+  <option>Intermediate</option>
+  <option>Advanced</option>
+ </select>
+
+ <button class="primary" onclick="startCall()">📞 Start AI Call</button>
+ <small>Practice confidently. Improve every day.</small>
+</section>
+
+<section id="calling" class="hidden">
+ <div class="logo">CallMate AI</div>
+ <div class="avatar">🤖</div>
+ <h2>CallMate</h2>
+ <p id="callStatus">Connecting...</p>
+ <div class="timer" id="timer">00:00</div>
+ <div class="chat" id="chat"></div>
+ <input id="message" placeholder="Type your message..." />
+ <button class="primary" onclick="sendText()">Send Message</button>
+
+ <div class="controls">
+  <button class="secondary" onclick="toggleMute()" id="muteBtn">🎙 Mute</button>
+  <button class="secondary" onclick="speakLast()">🔊 Repeat</button>
+  <button class="secondary" onclick="startListening()">🎤 Speak</button>
+  <button class="secondary" onclick="endCall()">📴 End</button>
+ </div>
+ <small>Voice recognition depends on browser support.</small>
+</section>
+
+<section id="ended" class="hidden">
+ <div class="avatar">💜</div>
+ <h2>Call Ended</h2>
+ <p>Great job! Keep practising your English.</p>
+ <button class="primary" onclick="goHome()">Practice Again</button>
+</section>
+
+</div>
+
+<script>
+const AI_ENDPOINT="/api/chat";
+
+let selectedTopic="Daily Conversation";
+let recognition=null;
+let listening=false;
+let muted=false;
+let seconds=0;
+let clock=null;
+let lastReply="";
+let busy=false;
+
+const home=document.getElementById("home");
+const calling=document.getElementById("calling");
+const ended=document.getElementById("ended");
+const chat=document.getElementById("chat");
+
+document.querySelectorAll(".topic").forEach(btn=>{
+ btn.addEventListener("click",()=>{
+  document.querySelectorAll(".topic").forEach(b=>b.classList.remove("active"));
+  btn.classList.add("active");
+  selectedTopic=btn.textContent;
+ });
+});
+
+function show(section){
+ home.classList.add("hidden");
+ calling.classList.add("hidden");
+ ended.classList.add("hidden");
+ section.classList.remove("hidden");
+}
+
+function startCall(){
+ show(calling);
+ seconds=0;
+ updateTimer();
+ clearInterval(clock);
+ clock=setInterval(()=>{
+  seconds++;
+  updateTimer();
+ },1000);
+
+ addMessage("ai","Hello! Welcome to CallMate AI. How are you today?");
+ lastReply="Hello! Welcome to CallMate AI. How are you today?";
+ speak(lastReply);
+ document.getElementById("callStatus").textContent="Connected";
+}
+
+function updateTimer(){
+ let m=String(Math.floor(seconds/60)).padStart(2,"0");
+ let s=String(seconds%60).padStart(2,"0");
+ document.getElementById("timer").textContent=m+":"+s;
+}
+
+function addMessage(who,text){
+ const div=document.createElement("div");
+ div.className="msg "+(who==="user"?"user":"");
+ div.textContent=(who==="user"?"You: ":"CallMate: ")+text;
+ chat.appendChild(div);
+ chat.scrollTop=chat.scrollHeight;
+}
+
+async function getReply(message){
+ try{
+  const response=await fetch(AI_ENDPOINT,{
+   method:"POST",
+   headers:{"Content-Type":"application/json"},
+   body:JSON.stringify({
+    message,
+    topic:selectedTopic,
+    level:document.getElementById("level").value
+   })
+  });
+
+  if(!response.ok) throw new Error("API unavailable");
+  const data=await response.json();
+  if(data.reply) return data.reply;
+  throw new Error("No reply");
+ }catch(error){
+  return localReply(message);
+ }
+}
+
+function localReply(message){
+ const m=message.toLowerCase();
+
+ if(m.includes("hello")||m.includes("hi"))
+  return "Hello! Nice to talk with you. Can you introduce yourself?";
+ if(m.includes("name"))
+  return "That's nice! Tell me more about yourself.";
+ if(m.includes("thank"))
+  return "You're welcome! Let's keep practising.";
+ if(m.includes("how are"))
+  return "I am doing great! How was your day?";
+ if(m.includes("school")||m.includes("college"))
+  return "Interesting! What do you enjoy learning the most?";
+ return "That's interesting! Could you tell me a little more about it?";
+}
+
+async function sendText(){
+ const input=document.getElementById("message");
+ const message=input.value.trim();
+ if(!message||busy)return;
+
+ input.value="";
+ addMessage("user",message);
+ await replyTo(message);
+}
+
+async function replyTo(message){
+ busy=true;
+ document.getElementById("callStatus").textContent="Thinking...";
+
+ const reply=await getReply(message);
+ lastReply=reply;
+ addMessage("ai",reply);
+ speak(reply);
+
+ document.getElementById("callStatus").textContent="Connected";
+ busy=false;
+}
+
+document.getElementById("message").addEventListener("keydown",e=>{
+ if(e.key==="Enter")sendText();
+});
+
+function speak(text){
+ if(!("speechSynthesis" in window))return;
+ speechSynthesis.cancel();
+ const utterance=new SpeechSynthesisUtterance(text);
+ utterance.lang="en-US";
+ utterance.rate=0.9;
+ utterance.pitch=1;
+ speechSynthesis.speak(utterance);
+}
+
+function speakLast(){
+ if(lastReply)speak(lastReply);
+}
+
+function toggleMute(){
+ muted=!muted;
+ document.getElementById("muteBtn").textContent=
+  muted?"🔇 Unmute":"🎙 Mute";
+ if(muted)stopListening();
+}
+
+function startListening(){
+ if(muted)return;
+ const SpeechRecognition=
+  window.SpeechRecognition||window.webkitSpeechRecognition;
+
+ if(!SpeechRecognition){
+  alert("Voice recognition is not supported in this browser. Try Chrome.");
+  return;
+ }
+
+ if(recognition){
+  try{recognition.stop()}catch(e){}
+ }
+
+ recognition=new SpeechRecognition();
+ recognition.lang="en-US";
+ recognition.continuous=false;
+ recognition.interimResults=false;
+
+ recognition.onstart=()=>{
+  listening=true;
+  document.getElementById("callStatus").textContent="Listening...";
+ };
+
+ recognition.onresult=async(event)=>{
+  const text=event.results[0][0].transcript;
+  addMessage("user",text);
+  await replyTo(text);
+ };
+
+ recognition.onerror=(event)=>{
+  document.getElementById("callStatus").textContent=
+   "Voice error: "+event.error;
+ };
+
+ recognition.onend=()=>{
+  listening=false;
+  if(!muted && !calling.classList.contains("hidden")){
+   document.getElementById("callStatus").textContent="Connected";
+  }
+ };
+
+ try{recognition.start()}
+ catch(e){console.log(e)}
+}
+
+function stopListening(){
+ if(recognition){
+  try{recognition.stop()}catch(e){}
+ }
+}
+
+function endCall(){
+ stopListening();
+ if("speechSynthesis" in window)speechSynthesis.cancel();
+ clearInterval(clock);
+ show(ended);
+}
+
+function goHome(){
+ chat.innerHTML="";
+ show(home);
+}
+</script>
+</body>
+</html>
