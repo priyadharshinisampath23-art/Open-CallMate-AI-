@@ -113,10 +113,10 @@ function chips(id,items,key,cur){
 chips('#levels',[['Beginner','Beginner'],['Intermediate','Intermediate'],['Advanced','Advanced']],'level','Beginner');
 chips('#langs',[['auto','Auto'],['english','English'],['tamil','தமிழ்'],['thanglish','Thanglish']],'lang','auto');
 function show(id){document.querySelectorAll('.scr').forEach(s=>s.classList.toggle('on',s.id===id))}
-$('#start').onclick=()=>{show('incoming');if(navigator.vibrate)navigator.vibrate([300,200,300])};
-$('#decline').onclick=()=>show('home');
+$('#start').onclick=()=>{show('incoming');ring(true)};
+$('#decline').onclick=()=>{ring(false);show('home')};
 $('#answer').onclick=answer;
-$('#again').onclick=()=>show('incoming');
+$('#again').onclick=()=>{show('incoming');ring(true)};
 $('#home2').onclick=()=>show('home');
 $('#clr').onclick=()=>{localStorage.removeItem('cm_hist');alert('History cleared')};
 
@@ -241,7 +241,7 @@ speechSynthesis.onvoiceschanged=()=>{};
 
 /* ---------- call lifecycle ---------- */
 async function answer(){
-  show('active');
+  ring(false);show('active');
   Object.assign(S,{call:true,muted:false,hold:false,msgs:[],sec:0,det:'english'});
   $('#tr').innerHTML='';$('#timer').textContent='00:00';
   ['bMute','bHold'].forEach(i=>$('#'+i).classList.remove('on'));
@@ -255,10 +255,10 @@ async function answer(){
     if(S.call&&!S.muted&&!S.hold&&!rec&&(S.state==='idle'||S.state==='listening'))startListen();
   },2500);
   const g=GREET[S.lang==='auto'?'english':S.lang];
-  addMsg('riya',g);speak(g);
+  setTimeout(()=>{if(S.call){addMsg('riya',g);speak(g)}},900); // short pause like a real pickup
 }
 function endCall(){
-  S.call=false;gen++;speakGen++;
+  S.call=false;gen++;speakGen++;endTone();
   stopRec();speechSynthesis.cancel();
   [restartT,sendT,ttsWD].forEach(clearTimeout);clearInterval(tick);clearInterval(watch);
   try{wake?.release()}catch(_){}
@@ -305,8 +305,23 @@ $('#keys').onclick=e=>{const k=e.target.dataset.k;if(k){$('#kd').textContent+=k;
 $('#bKey').onclick=()=>{$('#kd').textContent='';$('#kp').classList.add('on')};
 $('#kc').onclick=()=>$('#kp').classList.remove('on');
 
+/* ---------- ringtone & call tones (WebAudio, no files needed) ---------- */
+let ringT;
+function tone(freqs,start,dur,vol){
+  try{ac=ac||new AudioContext();ac.resume();
+  freqs.forEach(f=>{const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;g.gain.value=vol||.12;o.connect(g);g.connect(ac.destination);
+  o.start(ac.currentTime+start);o.stop(ac.currentTime+start+dur)})}catch(_){}
+}
+function ring(on){
+  clearInterval(ringT);if(!on){if(navigator.vibrate)navigator.vibrate(0);return}
+  const burst=()=>{tone([440,480],0,.35);tone([440,480],.5,.35);if(navigator.vibrate)navigator.vibrate([350,150,350])};
+  burst();ringT=setInterval(burst,2500);
+}
+function endTone(){tone([480,620],0,.18);tone([480,620],.28,.18)}
+
 /* ---------- misc ---------- */
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S.call&&!rec)startListen()});
 if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});
 </script>
 </body></html>
+  
