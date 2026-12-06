@@ -1,338 +1,312 @@
-
-<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#090817">
+<link rel="manifest" href="/manifest.json">
+<link rel="icon" href="/icons/icon.svg">
+<link rel="apple-touch-icon" href="/icons/icon-192.png">
 <title>CallMate</title>
 <style>
-*{box-sizing:border-box;margin:0;padding:0}
-body{background:#090817;color:#fff;font-family:Arial,sans-serif}
-.app{max-width:430px;min-height:100vh;margin:auto;padding:22px;background:linear-gradient(160deg,#17102e,#090817)}
-header{text-align:center;padding:22px}
-.logo{font-size:30px;font-weight:bold;color:#c084fc}
-.sub{color:#aaa;margin-top:7px}
-.screen{display:none}
-.screen.active{display:block}
-.avatar{width:120px;height:120px;border-radius:50%;background:linear-gradient(135deg,#9333ea,#4c1d95);display:grid;place-items:center;font-size:50px;margin:35px auto 20px;box-shadow:0 0 35px #9333ea66}
-h2{text-align:center;margin:15px}
-p{text-align:center;color:#bbb;line-height:1.5}
-label{display:block;color:#ddd;margin-top:16px;font-size:14px}
-select,input{width:100%;padding:13px;margin-top:10px;border-radius:12px;border:1px solid #49356b;background:#171329;color:white;font-size:15px}
-input[type=range]{padding:0;accent-color:#c084fc}
-button{border:0;border-radius:13px;padding:15px;color:white;font-size:15px;font-weight:bold;background:linear-gradient(135deg,#9333ea,#6d28d9);margin-top:12px;cursor:pointer}
-.secondary{background:#29213f}
-.end{background:#dc2626}
-.full{width:100%}
-.timer{text-align:center;color:#c084fc;font-size:25px;margin:18px}
-.status{text-align:center;color:#c084fc;margin:12px}
-.chat{height:190px;overflow:auto;background:#171329;border-radius:15px;padding:14px;margin-top:15px}
-.msg{margin-bottom:12px;line-height:1.5;overflow-wrap:anywhere}
-.user{color:#d8b4fe}
-.ai{color:white}
-.controls{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.small{font-size:12px;color:#999;margin-top:12px}
-</style>
-</head>
-<body>
-<div class="app">
-<header>
-<div class="logo">☎ CallMate</div>
-<div class="sub">Your AI Calling Friend</div>
-</header>
+:root{--bg:#090817;--p:#17112F;--v:#A855F7;--pu:#9333EA;--l:#C084FC;--t:#F3EEFF;--m:#9b93b8}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{background:var(--bg);color:var(--t);font:16px system-ui,-apple-system,Segoe UI,Roboto,sans-serif;overflow:hidden}
+.scr{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;padding:max(22px,env(safe-area-inset-top)) 20px max(22px,env(safe-area-inset-bottom));overflow-y:auto}
+.scr.on{display:flex}
+.logo{display:flex;align-items:center;gap:10px;font-size:26px;font-weight:700;margin-top:10px}
+.logo svg{width:34px;height:34px;fill:var(--v)}
+.tag{color:var(--m);font-size:13px;margin:6px 0 18px;text-align:center}
+.card{width:100%;max-width:420px;background:var(--p);border-radius:20px;padding:16px;margin-bottom:12px}
+.card label{display:block;color:var(--m);font-size:12px;margin-bottom:8px;text-transform:uppercase;letter-spacing:.06em}
+select{width:100%;background:var(--bg);color:var(--t);border:1px solid #2c2350;border-radius:12px;padding:12px;font-size:16px}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{flex:1;min-width:30%;text-align:center;padding:10px 6px;border-radius:999px;background:var(--bg);border:1px solid #2c2350;color:var(--t);font-size:14px;cursor:pointer}
+.chip.on{background:var(--pu);border-color:var(--l)}
+.big{width:100%;max-width:420px;border:0;border-radius:999px;padding:16px;font-size:18px;font-weight:600;color:#fff;background:linear-gradient(135deg,var(--pu),var(--v));cursor:pointer}
+.row{display:flex;align-items:center;gap:8px;color:var(--m);font-size:13px;width:100%;max-width:420px;margin:10px 0}
+.link{background:none;border:0;color:var(--l);font-size:13px;margin-left:auto;cursor:pointer}
+.av{width:130px;height:130px;border-radius:50%;background:linear-gradient(135deg,var(--pu),var(--l));display:flex;align-items:center;justify-content:center;font-size:56px;font-weight:700;margin:40px 0 14px;position:relative}
+.av.pulse::after,.av.listening::after{content:"";position:absolute;inset:-10px;border-radius:50%;border:3px solid var(--l);animation:p 1.3s infinite}
+.av.speaking::after{content:"";position:absolute;inset:-10px;border-radius:50%;border:3px solid #fff;animation:p .7s infinite}
+@keyframes p{from{transform:scale(.9);opacity:.9}to{transform:scale(1.25);opacity:0}}
+.name{font-size:28px;font-weight:600}
+.sub{color:var(--m);margin-top:4px;font-size:15px}
+.live{min-height:22px;color:var(--l);font-size:14px;margin-top:8px;text-align:center;max-width:380px}
+.tr{width:100%;max-width:420px;flex:1;min-height:60px;overflow-y:auto;margin:10px 0;display:flex;flex-direction:column;gap:6px}
+.b{padding:8px 12px;border-radius:14px;font-size:14px;max-width:85%}
+.b.riya{background:var(--p);align-self:flex-start}
+.b.user{background:var(--pu);align-self:flex-end}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;width:100%;max-width:340px;margin:8px 0}
+.ctl{background:var(--p);border:0;border-radius:20px;color:var(--t);padding:14px 4px;font-size:12px;display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer}
+.ctl i{font-style:normal;font-size:22px}
+.ctl.on{background:var(--pu)}
+.rnd{width:70px;height:70px;border-radius:50%;border:0;color:#fff;font-size:28px;cursor:pointer}
+.red{background:#e5484d}.grn{background:#2fb344}
+.acts{display:flex;gap:70px;margin-top:auto;padding-top:20px}
+#kp{position:absolute;inset:0;background:rgba(9,8,23,.96);display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;z-index:5}
+#kp.on{display:flex}
+#kd{font-size:30px;min-height:40px;letter-spacing:.1em}
+.keys{display:grid;grid-template-columns:repeat(3,76px);gap:12px}
+.keys button{height:76px;border-radius:50%;border:0;background:var(--p);color:var(--t);font-size:26px}
+</style></head><body>
 
-<section id="home" class="screen active">
-<div class="avatar">🎧</div>
-<h2>Talk with Riya</h2>
-<p>Your friendly AI calling companion</p>
-<label>Conversation topic</label>
-<select id="topic">
-<option>Daily Conversation</option><option>Job Interview</option>
-<option>Travel</option><option>Friends</option>
-<option>Education</option><option>Business</option>
-</select>
-<label>English level</label>
-<select id="level">
-<option>Beginner</option><option>Intermediate</option><option>Advanced</option>
-</select>
-<button class="full" onclick="startCall()">☎ Start Call</button>
+<!-- HOME -->
+<section id="home" class="scr on">
+  <div class="logo"><svg viewBox="0 0 24 24"><path d="M6.62 10.79c1.44 2.83 3.76 5.14 6.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z"/></svg>CallMate</div>
+  <p class="tag">Talk Naturally. Learn Confidently. Connect Better.</p>
+  <div class="card"><label>Topic</label><select id="topic"></select></div>
+  <div class="card"><label>Level</label><div class="chips" id="levels"></div></div>
+  <div class="card"><label>Language</label><div class="chips" id="langs"></div></div>
+  <div class="row"><input type="checkbox" id="hist" checked><span>Save conversation history on this device</span><button class="link" id="clr">Clear</button></div>
+  <button class="big" id="start">📞 Call Riya</button>
 </section>
 
-<section id="calling" class="screen">
-<div class="avatar">🎧</div>
-<h2>Riya</h2>
-<p>Your AI Calling Friend</p>
-<div class="timer" id="timer">00:00</div>
-<div class="status" id="status">Connecting...</div>
-<div class="chat" id="chat"></div>
-
-<label>🔊 Riya Voice Volume: <span id="volumeValue">80%</span></label>
-<input type="range" id="voiceVolume" min="0" max="100" value="80">
-
-<div class="controls">
-<button class="secondary" id="muteBtn" onclick="toggleMute()">🎙 Mute</button>
-<button class="secondary" onclick="repeatLast()">🔁 Repeat</button>
-<button class="secondary" onclick="speakLast()">🔊 Speak</button>
-<button class="end" onclick="endCall()">End Call</button>
-</div>
-<p class="small">🎧 Bluetooth: Pair your headset in Android Settings → Bluetooth. Audio routing depends on your device and browser.</p>
+<!-- INCOMING -->
+<section id="incoming" class="scr">
+  <div class="av pulse">R</div><div class="name">Riya</div><div class="sub">CallMate · incoming call…</div>
+  <div class="acts"><button class="rnd red" id="decline">✕</button><button class="rnd grn" id="answer">✆</button></div>
 </section>
 
-<section id="ended" class="screen">
-<div class="avatar">💜</div>
-<h2>Call Ended</h2>
-<p>Thank you for talking with Riya!</p>
-<button class="full" onclick="goHome()">Back to Home</button>
+<!-- ACTIVE -->
+<section id="active" class="scr">
+  <div class="av" id="av">R</div><div class="name">Riya</div>
+  <div class="sub"><span id="timer">00:00</span> · <span id="status">Connecting…</span></div>
+  <div class="live" id="live"></div>
+  <div class="tr" id="tr"></div>
+  <div class="grid">
+    <button class="ctl" id="bMute"><i>🎙️</i>Mute</button>
+    <button class="ctl" id="bKey"><i>⌗</i>Keypad</button>
+    <button class="ctl on" id="bSpk"><i>🔊</i>Speaker</button>
+    <button class="ctl" id="bHold"><i>⏸</i>Hold</button>
+    <button class="ctl" id="bRep"><i>🔁</i>Repeat</button>
+    <button class="ctl" id="bSay"><i>🗣️</i>Speak</button>
+  </div>
+  <button class="rnd red" id="bEnd">✆</button>
+  <div id="kp"><div id="kd"></div><div class="keys" id="keys"></div><button class="big" style="max-width:240px" id="kc">Close</button></div>
 </section>
-</div>
+
+<!-- ENDED -->
+<section id="ended" class="scr">
+  <div class="name" style="margin-top:40px">Call ended</div>
+  <div class="sub" id="sum"></div>
+  <div class="tr" id="tr2" style="margin:18px 0"></div>
+  <button class="big" id="again">📞 Call again</button>
+  <button class="link" style="margin:14px 0" id="home2">Back to home</button>
+</section>
 
 <script>
-const API_ENDPOINT="/api/chat";
+const $=s=>document.querySelector(s);
+const TOPICS=['Daily Conversation','Job Interview','Travel','Friends','Education','Business','General Communication','Self Introduction','College Life','Professional Communication'];
+const S={topic:TOPICS[0],level:'Beginner',lang:'auto',det:'english',state:'idle',call:false,muted:false,hold:false,speaker:true,msgs:[],sec:0};
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+let rec=null,restartT,sendT,ttsWD,tick,wake,buf='',gen=0,speakGen=0,netFails=0,watch;
 
-let recognition=null;
-let shouldListen=false;
-let isMuted=false;
-let busy=false;
-let isSpeaking=false;
-let voiceVolume=.8;
-let seconds=0;
-let timerInterval=null;
-let lastReply="";
-let currentLanguage="English";
-let history=[];
-let voices=[];
+/* ---------- setup UI ---------- */
+$('#topic').innerHTML=TOPICS.map(t=>`<option>${t}</option>`).join('');
+$('#topic').onchange=e=>S.topic=e.target.value;
+function chips(id,items,key,cur){
+  const el=$(id);
+  el.innerHTML=items.map(([v,l])=>`<div class="chip ${v===cur?'on':''}" data-v="${v}">${l}</div>`).join('');
+  el.onclick=e=>{const c=e.target.closest('.chip');if(!c)return;S[key]=c.dataset.v;[...el.children].forEach(x=>x.classList.toggle('on',x===c))};
+}
+chips('#levels',[['Beginner','Beginner'],['Intermediate','Intermediate'],['Advanced','Advanced']],'level','Beginner');
+chips('#langs',[['auto','Auto'],['english','English'],['tamil','தமிழ்'],['thanglish','Thanglish']],'lang','auto');
+function show(id){document.querySelectorAll('.scr').forEach(s=>s.classList.toggle('on',s.id===id))}
+$('#start').onclick=()=>{show('incoming');if(navigator.vibrate)navigator.vibrate([300,200,300])};
+$('#decline').onclick=()=>show('home');
+$('#answer').onclick=answer;
+$('#again').onclick=()=>show('incoming');
+$('#home2').onclick=()=>show('home');
+$('#clr').onclick=()=>{localStorage.removeItem('cm_hist');alert('History cleared')};
 
-const $=id=>document.getElementById(id);
+/* ---------- language helpers ---------- */
+const THANG=/\b(nee|naan|enna|epdi|eppadi|illa|illai|irukka|iruken|irukken|poitiya|sapta|saptiya|romba|nalla|innaiku|inniku|vanga|poga|seri|aama|aamam|sollu|panra|pannu|enakku|unakku|da|di|machan|ennada)\b/i;
+function detect(t){return /[\u0B80-\u0BFF]/.test(t)?'tamil':THANG.test(t)?'thanglish':'english'}
+const curLang=()=>S.lang!=='auto'?S.lang:S.det;
+const recLang=()=>curLang()==='tamil'?'ta-IN':'en-IN';
+const GREET={english:'Hey! This is Riya. How are you doing today?',tamil:'ஹாய்! நான் ரியா. இன்னைக்கு எப்படி இருக்க?',thanglish:'Hey! Naan Riya. Innaiku eppadi irukka?'};
+const FALL={english:['Sorry, my connection is a bit weak. Could you say that again?','I am listening. Tell me more!'],tamil:['மன்னிக்கணும், நெட்வொர்க் கொஞ்சம் மெதுவா இருக்கு. திரும்ப சொல்றியா?'],thanglish:['Sorry, network konjam slow. Thirumba sollu?']};
 
-function showScreen(id){
- document.querySelectorAll(".screen").forEach(x=>x.classList.remove("active"));
- $(id).classList.add("active");
+/* ---------- state / UI ---------- */
+const LABEL={idle:'Connected',listening:'Listening…',thinking:'Riya is thinking…',speaking:'Riya is speaking…'};
+function setState(s){
+  S.state=s;
+  $('#av').className='av '+(s==='listening'||s==='speaking'?s:'');
+  $('#status').textContent=S.hold?'On hold':S.muted?'Muted':LABEL[s];
+}
+function addMsg(role,text){
+  S.msgs.push({role,text});
+  const d=document.createElement('div');d.className='b '+role;d.textContent=text;
+  $('#tr').appendChild(d);$('#tr').scrollTop=1e6;
+}
+const showLive=t=>$('#live').textContent=t?'“'+t+'”':'';
+
+/* ---------- speech recognition (continuous with auto-restart) ---------- */
+function stopRec(){
+  if(!rec)return;const r=rec;rec=null;
+  r.onresult=r.onerror=r.onend=r.onstart=null;
+  try{r.abort()}catch(_){}
+}
+function scheduleRestart(ms){
+  clearTimeout(restartT);
+  restartT=setTimeout(startListen,ms??(200+Math.min(netFails,5)*500));
+}
+function startListen(){
+  if(!S.call||S.muted||S.hold||S.state==='speaking'||S.state==='thinking')return;
+  if(!SR){$('#status').textContent='Use Chrome on Android';return}
+  if(rec)return;
+  const r=new SR();rec=r;
+  r.lang=recLang();r.interimResults=true;r.continuous=false;r.maxAlternatives=1;
+  r.onstart=()=>{if(rec===r){setState('listening');netFails=0}};
+  r.onresult=e=>{
+    let fin='',itm='';
+    for(let i=e.resultIndex;i<e.results.length;i++){
+      const x=e.results[i];if(x.isFinal)fin+=x[0].transcript;else itm+=x[0].transcript;
+    }
+    if(itm)showLive(itm);
+    if(fin){
+      netFails=0;buf+=' '+fin;showLive(buf.trim());
+      clearTimeout(sendT);sendT=setTimeout(flush,800); // wait for short pauses
+    }
+  };
+  r.onerror=e=>{
+    if(e.error==='not-allowed'||e.error==='service-not-allowed'){fatalMic();return}
+    if(e.error==='network'){netFails++;if(netFails>2)$('#status').textContent='Reconnecting…'}
+    // no-speech / aborted / audio-capture: onend will restart automatically
+  };
+  r.onend=()=>{
+    if(rec!==r)return;rec=null;
+    if(S.state==='listening')setState('idle');
+    if(!buf.trim())scheduleRestart(); // if buf has text, flush() will run soon
+    else scheduleRestart(900);
+  };
+  try{r.start()}catch(_){rec=null;scheduleRestart(500)}
+}
+function fatalMic(){
+  stopRec();
+  $('#status').textContent='Mic blocked – allow microphone, then tap Speak';
 }
 
-function detectLanguage(text){
- if(/[\u0B80-\u0BFF]/.test(text))return "Tamil";
- const words=text.toLowerCase().match(/[a-z]+/g)||[];
- const tamilWords=[
- "enna","epdi","eppadi","iruka","irukaa","irukku",
- "sollu","sollunga","pannu","pannunga","venum",
- "illa","illai","naan","nee","neenga","seri",
- "romba","nalla","vandhu","poitu","pola","thaan",
- "ungalukku","saptiya","saptiyaa","aama","illaya"
- ];
- if(words.some(w=>tamilWords.includes(w)))return "Thanglish";
- return "English";
-}
-
-function addMessage(type,text){
- const d=document.createElement("div");
- d.className="msg "+type;
- d.textContent=(type==="user"?"You: ":"Riya: ")+text;
- $("chat").appendChild(d);
- $("chat").scrollTop=$("chat").scrollHeight;
-}
-
-function setStatus(text){$("status").textContent=text;}
-
-function loadVoices(){voices=speechSynthesis.getVoices();}
-speechSynthesis.onvoiceschanged=loadVoices;
-loadVoices();
-
-function speak(text,language=currentLanguage){
- if(!text||!$("calling").classList.contains("active"))return;
- speechSynthesis.cancel();
-
- const u=new SpeechSynthesisUtterance(text);
- u.volume=voiceVolume;
- u.rate=.92;
- u.pitch=1.05;
- u.lang=language==="Tamil"?"ta-IN":"en-IN";
-
- if(!voices.length)loadVoices();
- const prefix=language==="Tamil"?"ta":"en";
- const v=voices.find(x=>x.lang.toLowerCase().startsWith(prefix));
- if(v)u.voice=v;
-
- isSpeaking=true;
- setStatus("Riya is speaking...");
-
- u.onend=()=>{
-  isSpeaking=false;
-  setStatus("Listening...");
-  restartListening();
- };
- u.onerror=()=>{
-  isSpeaking=false;
-  restartListening();
- };
- speechSynthesis.speak(u);
-}
-
-$("voiceVolume").addEventListener("input",()=>{
- voiceVolume=Number($("voiceVolume").value)/100;
- $("volumeValue").textContent=$("voiceVolume").value+"%";
-});
-
-async function getReply(message,language){
- const res=await fetch(API_ENDPOINT,{
-  method:"POST",
-  headers:{"Content-Type":"application/json"},
-  body:JSON.stringify({
-   message,
-   topic:$("topic").value,
-   level:$("level").value,
-   languageHint:language,
-   history:history.slice(-8)
-  })
- });
- if(!res.ok)throw new Error("AI request failed");
- const data=await res.json();
- if(!data.reply)throw new Error("Empty AI response");
- return data.reply;
-}
-
-async function replyTo(message){
- if(busy)return;
- busy=true;
- shouldListen=false;
- stopRecognition();
-
- const language=detectLanguage(message);
- currentLanguage=language;
- addMessage("user",message);
- history.push({role:"user",content:message});
- setStatus("Riya is thinking...");
-
- try{
-  const reply=await getReply(message,language);
-  lastReply=reply;
-  addMessage("ai",reply);
-  history.push({role:"assistant",content:reply});
-  busy=false;
-  speak(reply,language);
- }catch(e){
-  busy=false;
-  const fallback="Sorry, connection problem. Please try again.";
-  addMessage("ai",fallback);
-  lastReply=fallback;
-  speak(fallback,"English");
-  setStatus("Connection problem");
- }
-}
-
-function createRecognition(){
- const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
- if(!SR){
-  setStatus("Speech recognition unavailable. Open in Chrome.");
-  return null;
- }
- const r=new SR();
- r.lang="en-IN";
- r.continuous=false;
- r.interimResults=false;
- r.maxAlternatives=1;
-
- r.onstart=()=>setStatus("Listening...");
- r.onresult=e=>{
-  const text=e.results[0][0].transcript.trim();
-  if(text)replyTo(text);
- };
- r.onerror=e=>{
-  if(e.error==="not-allowed"){
-   shouldListen=false;
-   setStatus("Allow microphone permission");
-  }else if(e.error==="network"){
-   setStatus("Speech recognition network issue");
+/* ---------- AI request ---------- */
+async function ask(text){
+  const body=JSON.stringify({message:text,topic:S.topic,level:S.level,lang:curLang(),history:S.msgs.slice(-13,-1)});
+  for(let a=0;a<3;a++){
+    try{
+      const c=new AbortController();const t=setTimeout(()=>c.abort(),15000);
+      const r=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body,signal:c.signal});
+      clearTimeout(t);
+      if(!r.ok)throw 0;
+      const d=await r.json();if(d.reply)return d.reply;throw 0;
+    }catch(_){await new Promise(r=>setTimeout(r,500*(a+1)))}
   }
- };
- r.onend=()=>{
-  recognition=null;
-  if(shouldListen&&!busy&&!isMuted&&!isSpeaking){
-   setTimeout(startRecognition,700);
-  }
- };
- return r;
+  throw 0;
+}
+async function flush(){
+  const text=buf.trim();buf='';showLive('');
+  if(!text||!S.call||S.hold||S.muted)return;
+  stopRec();clearTimeout(restartT);
+  if(S.lang==='auto')S.det=detect(text);
+  setState('thinking');addMsg('user',text);
+  const id=++gen;let reply;
+  try{reply=await ask(text)}catch(_){const f=FALL[curLang()];reply=f[Math.floor(Math.random()*f.length)]}
+  if(id!==gen||!S.call||S.hold)return;
+  addMsg('riya',reply);speak(reply);
 }
 
-function startRecognition(){
- if(!shouldListen||busy||isMuted||isSpeaking||recognition)return;
- recognition=createRecognition();
- if(!recognition)return;
- try{recognition.start();}catch(e){recognition=null;}
+/* ---------- text to speech (sentence queue, auto-resume mic) ---------- */
+function pick(lang){
+  const v=speechSynthesis.getVoices();const n=l=>l.replace('_','-');
+  return v.find(x=>n(x.lang)===lang&&/female|google/i.test(x.name))||v.find(x=>n(x.lang)===lang)||v.find(x=>n(x.lang).startsWith(lang.slice(0,2)));
 }
-
-function stopRecognition(){
- if(recognition){
-  try{recognition.stop();}catch(e){}
-  recognition=null;
- }
+function speak(text){
+  stopRec();speechSynthesis.cancel();setState('speaking');
+  const lang=/[\u0B80-\u0BFF]/.test(text)?'ta-IN':'en-IN';
+  const parts=(text.match(/[^.!?।]+[.!?।]*/g)||[text]).map(s=>s.trim()).filter(Boolean);
+  const my=++speakGen;let i=0;
+  const done=()=>{if(my!==speakGen)return;speakGen++;clearTimeout(ttsWD);setTimeout(()=>{if(S.call&&!S.hold){setState('idle');startListen()}},400)};
+  const next=()=>{
+    if(my!==speakGen)return;
+    if(i>=parts.length){done();return}
+    const u=new SpeechSynthesisUtterance(parts[i++]);
+    u.lang=lang;const v=pick(lang);if(v)u.voice=v;
+    u.rate=S.level==='Beginner'?0.85:0.98;u.volume=S.speaker?1:0.55;
+    u.onend=next;u.onerror=next;speechSynthesis.speak(u);
+  };
+  clearTimeout(ttsWD);
+  ttsWD=setTimeout(()=>{if(my===speakGen){speechSynthesis.cancel();done()}},4000+text.length*130); // Chrome TTS can hang
+  next();
 }
+speechSynthesis.onvoiceschanged=()=>{};
 
-function restartListening(){
- if(shouldListen&&!busy&&!isMuted){
-  setTimeout(startRecognition,700);
- }
+/* ---------- call lifecycle ---------- */
+async function answer(){
+  show('active');
+  Object.assign(S,{call:true,muted:false,hold:false,msgs:[],sec:0,det:'english'});
+  $('#tr').innerHTML='';$('#timer').textContent='00:00';
+  ['bMute','bHold'].forEach(i=>$('#'+i).classList.remove('on'));
+  try{
+    const st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}});
+    st.getTracks().forEach(t=>t.stop()); // permission only; recognition uses its own stream
+  }catch(_){fatalMic()}
+  try{wake=await navigator.wakeLock?.request('screen')}catch(_){}
+  tick=setInterval(()=>{S.sec++;$('#timer').textContent=String(Math.floor(S.sec/60)).padStart(2,'0')+':'+String(S.sec%60).padStart(2,'0')},1000);
+  watch=setInterval(()=>{ // watchdog: revive mic if it silently died (e.g. after ~2 minutes)
+    if(S.call&&!S.muted&&!S.hold&&!rec&&(S.state==='idle'||S.state==='listening'))startListen();
+  },2500);
+  const g=GREET[S.lang==='auto'?'english':S.lang];
+  addMsg('riya',g);speak(g);
 }
-
-function startCall(){
- history=[];
- seconds=0;
- $("chat").innerHTML="";
- $("timer").textContent="00:00";
- showScreen("calling");
- isMuted=false;
- $("muteBtn").textContent="🎙 Mute";
- shouldListen=true;
-
- lastReply="Hello! I'm Riya. How are you today?";
- addMessage("ai",lastReply);
- speak(lastReply,"English");
-
- clearInterval(timerInterval);
- timerInterval=setInterval(()=>{
-  seconds++;
-  $("timer").textContent=
-   String(Math.floor(seconds/60)).padStart(2,"0")+":"+
-   String(seconds%60).padStart(2,"0");
- },1000);
-}
-
-function toggleMute(){
- isMuted=!isMuted;
- if(isMuted){
-  shouldListen=false;
-  stopRecognition();
-  $("muteBtn").textContent="🔇 Unmute";
-  setStatus("Microphone muted");
- }else{
-  shouldListen=true;
-  $("muteBtn").textContent="🎙 Mute";
-  setStatus("Listening...");
-  startRecognition();
- }
-}
-
-function repeatLast(){if(lastReply)speak(lastReply,currentLanguage);}
-function speakLast(){if(lastReply)speak(lastReply,currentLanguage);}
-
 function endCall(){
- shouldListen=false;
- busy=false;
- stopRecognition();
- speechSynthesis.cancel();
- isSpeaking=false;
- clearInterval(timerInterval);
- showScreen("ended");
+  S.call=false;gen++;speakGen++;
+  stopRec();speechSynthesis.cancel();
+  [restartT,sendT,ttsWD].forEach(clearTimeout);clearInterval(tick);clearInterval(watch);
+  try{wake?.release()}catch(_){}
+  const turns=S.msgs.filter(m=>m.role==='user').length;
+  $('#sum').textContent=`${$('#timer').textContent} · ${turns} replies · ${S.topic} · ${S.level}`;
+  $('#tr2').innerHTML=S.msgs.map(m=>`<div class="b ${m.role}">${m.text.replace(/</g,'&lt;')}</div>`).join('');
+  if($('#hist').checked&&S.msgs.length){
+    // TODO(Supabase): replace this with an insert into your conversations table
+    const h=JSON.parse(localStorage.getItem('cm_hist')||'[]');
+    h.unshift({date:new Date().toISOString(),sec:S.sec,topic:S.topic,level:S.level,lang:curLang(),msgs:S.msgs});
+    localStorage.setItem('cm_hist',JSON.stringify(h.slice(0,20)));
+  }
+  show('ended');
 }
+$('#bEnd').onclick=endCall;
 
-function goHome(){showScreen("home");}
+/* ---------- call controls ---------- */
+$('#bMute').onclick=e=>{
+  S.muted=!S.muted;e.currentTarget.classList.toggle('on',S.muted);
+  if(S.muted){stopRec();clearTimeout(restartT);if(S.state==='listening')setState('idle')}else startListen();
+  setState(S.state);
+};
+$('#bHold').onclick=e=>{
+  S.hold=!S.hold;e.currentTarget.classList.toggle('on',S.hold);
+  if(S.hold){gen++;speakGen++;speechSynthesis.cancel();stopRec();clearTimeout(restartT);clearTimeout(sendT);buf='';setState('idle')}
+  else{setState('idle');startListen()}
+  setState(S.state);
+};
+$('#bRep').onclick=()=>{const l=[...S.msgs].reverse().find(m=>m.role==='riya');if(l&&!S.hold)speak(l.text)};
+$('#bSay').onclick=()=>{if(S.hold||!S.call)return;speechSynthesis.cancel();speakGen++;stopRec();setState('idle');S.muted=false;$('#bMute').classList.remove('on');startListen()};
+// Speaker button: browsers cannot switch Earpiece/Speaker/Bluetooth themselves.
+// Output route is chosen by Android; this button only changes Riya's loudness.
+$('#bSpk').onclick=e=>{S.speaker=!S.speaker;e.currentTarget.classList.toggle('on',S.speaker)};
 
-window.addEventListener("pagehide",()=>{
- shouldListen=false;
- stopRecognition();
- speechSynthesis.cancel();
- clearInterval(timerInterval);
-});
+/* ---------- keypad ---------- */
+const FQ={1:[697,1209],2:[697,1336],3:[697,1477],4:[770,1209],5:[770,1336],6:[770,1477],7:[852,1209],8:[852,1336],9:[852,1477],'*':[941,1209],0:[941,1336],'#':[941,1477]};
+let ac;
+function beep(k){
+  try{ac=ac||new AudioContext();const g=ac.createGain();g.gain.value=.08;g.connect(ac.destination);
+  FQ[k].forEach(f=>{const o=ac.createOscillator();o.frequency.value=f;o.connect(g);o.start();o.stop(ac.currentTime+.12)})}catch(_){}
+}
+$('#keys').innerHTML=Object.keys(FQ).map(k=>`<button data-k="${k}">${k}</button>`).join('');
+$('#keys').onclick=e=>{const k=e.target.dataset.k;if(k){$('#kd').textContent+=k;beep(k)}};
+$('#bKey').onclick=()=>{$('#kd').textContent='';$('#kp').classList.add('on')};
+$('#kc').onclick=()=>$('#kp').classList.remove('on');
+
+/* ---------- misc ---------- */
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S.call&&!rec)startListen()});
+if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});
 </script>
-</body>
-</html>
+</body></html>
