@@ -1,183 +1,68 @@
+// Vercel serverless function: POST /api/chat
+// Needs env var GROQ_API_KEY (Vercel > Project > Settings > Environment Variables)
+const TOPICS = ['Daily Conversation','Job Interview','Travel','Friends','Education','Business','General Communication','Self Introduction','College Life','Professional Communication'];
+const LEVELS = ['Beginner','Intermediate','Advanced'];
+const LANGS = ['english','tamil','thanglish'];
+const hits = new Map(); // simple in-memory rate limit (per instance)
 
-export default async function handler(req, res) {
-  if (req.method !== "POST") {
-    return res.status(405).json({ error: "Method not allowed" });
-  }
+const LANG_RULE = {
+  english: 'Reply only in simple natural English.',
+  tamil: 'Reply only in natural spoken Tamil using Tamil script.',
+  thanglish: 'Reply only in Thanglish: spoken Tamil written in English letters. Do not use Tamil script.'
+};
+const LEVEL_RULE = {
+  Beginner: 'Use very simple short sentences and basic words. Speak slowly and encourage the user.',
+  Intermediate: 'Use normal conversation and introduce one useful new word sometimes.',
+  Advanced: 'Use fluent professional language and ask deeper follow-up questions.'
+};
+
+module.exports = async (req, res) => {
+  if (req.method !== 'POST') return res.status(405).json({ error: 'POST only' });
+
+  const ip = String(req.headers['x-forwarded-for'] || 'x').split(',')[0];
+  const now = Date.now();
+  const recent = (hits.get(ip) || []).filter(t => now - t < 60000);
+  if (recent.length >= 40) return res.status(429).json({ error: 'Too many requests' });
+  recent.push(now); hits.set(ip, recent);
+
+  const { message, topic, level, lang, history } = req.body || {};
+  if (typeof message !== 'string' || !message.trim() || message.length > 600)
+    return res.status(400).json({ error: 'Invalid message' });
+  if (!TOPICS.includes(topic) || !LEVELS.includes(level) || !LANGS.includes(lang))
+    return res.status(400).json({ error: 'Invalid options' });
+  if (!process.env.GROQ_API_KEY) return res.status(500).json({ error: 'Server not configured' });
+
+  const past = (Array.isArray(history) ? history : []).slice(-12)
+    .filter(m => m && typeof m.text === 'string' && (m.role === 'user' || m.role === 'riya'))
+    .map(m => ({ role: m.role === 'user' ? 'user' : 'assistant', content: m.text.slice(0, 600) }));
+
+  const system = `You are Riya, a friendly young woman having a live phone call with the user to help them practise speaking.
+Topic: ${topic}. Level: ${LEVEL_RULE[level]}
+${LANG_RULE[lang]}
+Rules: keep every reply to 1-2 short sentences (it will be spoken aloud). Ask one natural follow-up question. Sound warm and human, never robotic. No emojis, no markdown, no lists.
+If the user makes a clear English mistake, gently give the corrected sentence in a few words, but not every turn.`;
 
   try {
-    const apiKey = process.env.GROQ_API_KEY;
-
-    if (!apiKey) {
-      return res.status(500).json({
-        error: "AI service is not configured"
-      });
-    }
-
-    const {
-      message,
-      topic,
-      level,
-      languageHint,
-      history
-    } = req.body || {};
-
-    if (
-      typeof message !== "string" ||
-      !message.trim() ||
-      message.length > 2000
-    ) {
-      return res.status(400).json({
-        error: "Please enter a valid message"
-      });
-    }
-
-    const allowedTopics = [
-      "Daily Conversation",
-      "Job Interview",
-      "Travel",
-      "Friends",
-      "Education",
-      "Business"
-    ];
-
-    const allowedLevels = [
-      "Beginner",
-      "Intermediate",
-      "Advanced"
-    ];
-
-    const allowedLanguages = [
-      "English",
-      "Tamil",
-      "Thanglish"
-    ];
-
-    const safeTopic = allowedTopics.includes(topic)
-      ? topic
-      : "Daily Conversation";
-
-    const safeLevel = allowedLevels.includes(level)
-      ? level
-      : "Beginner";
-
-    const safeLanguage = allowedLanguages.includes(languageHint)
-      ? languageHint
-      : "English";
-
-    // Validate and limit conversation history
-    const safeHistory = Array.isArray(history)
-      ? history.slice(-8).filter(item =>
-          item &&
-          ["user", "assistant"].includes(item.role) &&
-          typeof item.content === "string" &&
-          item.content.length <= 2000
-        )
-      : [];
-
-    const systemPrompt = `
-You are Riya, the friendly voice companion inside an app called CallMate.
-
-You are speaking with the user through a normal phone-call style conversation.
-
-CONVERSATION STYLE:
-- Sound like a friendly, caring, natural conversation partner.
-- Do not sound like a formal chatbot or teacher.
-- Keep replies short, usually 1 to 3 sentences.
-- Ask natural follow-up questions when appropriate.
-- Be patient and let the user express themselves.
-- Never interrupt or rush the conversation.
-- Remember the recent conversation context.
-- Do not repeat greetings unnecessarily.
-- Do not use unnecessary headings, lists or emojis in spoken replies.
-
-AUTOMATIC LANGUAGE MATCHING:
-The detected language hint for the latest user message is: ${safeLanguage}.
-
-- If the user speaks English, reply in natural English.
-- If the user speaks Tamil, reply in natural Tamil.
-- If the user speaks Thanglish, reply in natural Thanglish using Tamil words written in English letters.
-- Follow the language of the latest user message, even if it changes during the call.
-- If the user mixes languages, respond naturally in the same mixed style.
-- Never force English when the user prefers Tamil or Thanglish.
-
-PERSONALITY:
-- Your name is Riya.
-- The app name is CallMate.
-- Be friendly, warm, encouraging and natural.
-- Never claim to be a real human.
-- Do not repeatedly mention that you are an AI.
-
-PRACTICE SETTINGS:
-Topic: ${safeTopic}
-Student level: ${safeLevel}
-
-LEARNING:
-- Help the user improve English when they are practising English.
-- For English mistakes, gently suggest a better sentence when useful.
-- Do not correct every sentence.
-- If the user speaks Tamil or Thanglish, communicate comfortably in that language.
-- Never shame or discourage the user.
-
-IMPORTANT:
-Respond directly to the latest message.
-Keep the conversation flowing like a real phone call.
-`;
-
-    const messages = [
-      {
-        role: "system",
-        content: systemPrompt
-      },
-      ...safeHistory,
-      {
-        role: "user",
-        content: message.trim()
-      }
-    ];
-
-    const response = await fetch(
-      "https://api.groq.com/openai/v1/chat/completions",
-      {
-        method: "POST",
-        headers: {
-          "Authorization": `Bearer ${apiKey}`,
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify({
-          model: "openai/gpt-oss-20b",
-          messages,
-          temperature: 0.7,
-          max_completion_tokens: 180
-        })
-      }
-    );
-
-    const data = await response.json();
-
-    if (!response.ok) {
-      console.error("Groq API error:", data);
-      return res.status(502).json({
-        error: "AI service temporarily unavailable"
-      });
-    }
-
-    const reply = data.choices?.[0]?.message?.content;
-
-    if (typeof reply !== "string" || !reply.trim()) {
-      return res.status(502).json({
-        error: "AI returned an empty response"
-      });
-    }
-
-    return res.status(200).json({
-      reply: reply.trim()
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 12000);
+    const r = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + process.env.GROQ_API_KEY },
+      body: JSON.stringify({
+        model: 'llama-3.3-70b-versatile',
+        temperature: 0.8,
+        max_tokens: 160,
+        messages: [{ role: 'system', content: system }, ...past, { role: 'user', content: message.trim() }]
+      }),
+      signal: ctrl.signal
     });
-
-  } catch (error) {
-    console.error("Chat API error:", error);
-
-    return res.status(500).json({
-      error: "Something went wrong. Please try again."
-    });
+    clearTimeout(timer);
+    if (!r.ok) return res.status(502).json({ error: 'AI service error' });
+    const data = await r.json();
+    const reply = data.choices?.[0]?.message?.content?.trim();
+    if (!reply) return res.status(502).json({ error: 'Empty reply' });
+    return res.status(200).json({ reply });
+  } catch (e) {
+    return res.status(504).json({ error: 'AI timeout' });
   }
-}
+};
