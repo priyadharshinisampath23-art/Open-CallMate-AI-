@@ -8,41 +8,30 @@ const TOPICS = [
 const LEVELS = ["Beginner", "Intermediate", "Advanced"];
 const LANGS = ["english", "tamil", "thanglish"];
 
-const LANG_RULES = {
-  english: "Reply only in simple, natural English.",
-  tamil: "Reply only in natural spoken Tamil using Tamil script.",
-  thanglish: "Reply only in Thanglish, spoken Tamil written in English letters."
-};
-
-const LEVEL_RULES = {
-  Beginner: "Use simple short sentences. Be patient and encouraging.",
-  Intermediate: "Use natural everyday conversation and occasional useful vocabulary.",
-  Advanced: "Use fluent, natural and professional language."
-};
-
-const hits = new Map();
+const rateLimits = new Map();
 
 module.exports = async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store");
 
   if (req.method !== "POST") {
-    return res.status(405).json({ error: "Method not allowed" });
+    return res.status(405).json({ error: "POST only" });
   }
 
   const ip = String(req.headers["x-forwarded-for"] || "unknown")
     .split(",")[0].trim();
 
   const now = Date.now();
-  const recent = (hits.get(ip) || []).filter(t => now - t < 60000);
+  const recent = (rateLimits.get(ip) || [])
+    .filter(t => now - t < 60000);
 
   if (recent.length >= 30) {
     return res.status(429).json({
-      error: "Too many requests. Please wait a moment."
+      error: "Please wait before sending another message."
     });
   }
 
   recent.push(now);
-  hits.set(ip, recent);
+  rateLimits.set(ip, recent);
 
   const { message, topic, level, lang, history } = req.body || {};
 
@@ -59,18 +48,28 @@ module.exports = async function handler(req, res) {
     !LEVELS.includes(level) ||
     !LANGS.includes(lang)
   ) {
-    return res.status(400).json({ error: "Invalid conversation settings" });
+    return res.status(400).json({ error: "Invalid settings" });
   }
 
-  const apiKey = process.env.GROQ_API_KEY;
-
-  if (!apiKey) {
+  if (!process.env.GROQ_API_KEY) {
     return res.status(500).json({
-      error: "Server configuration error. Check GROQ_API_KEY in Vercel."
+      error: "GROQ_API_KEY is missing in Vercel."
     });
   }
 
-  const safeHistory = (Array.isArray(history) ? history : [])
+  const languageRules = {
+    english: "Speak only natural, simple English.",
+    tamil: "Speak only natural conversational Tamil using Tamil script.",
+    thanglish: "Speak only conversational Thanglish using English letters."
+  };
+
+  const levelRules = {
+    Beginner: "Use easy words and short sentences.",
+    Intermediate: "Use normal everyday conversational English.",
+    Advanced: "Use fluent and professional language."
+  };
+
+  const past = (Array.isArray(history) ? history : [])
     .slice(-10)
     .filter(m =>
       m &&
@@ -82,19 +81,22 @@ module.exports = async function handler(req, res) {
       content: m.text.slice(0, 600)
     }));
 
-  const systemPrompt = `
-You are Riya, a friendly and natural phone-call conversation partner.
+  const system = `
+You are Riya, a friendly human-like phone conversation partner.
 
 Topic: ${topic}
-Difficulty: ${LEVEL_RULES[level]}
-Language: ${LANG_RULES[lang]}
+Level: ${levelRules[level]}
+Language: ${languageRules[lang]}
 
-Speak naturally, warmly and conversationally.
-Keep replies short: 1 to 3 sentences.
-Ask one relevant follow-up question.
-Do not use markdown, lists or emojis.
-If the user makes an English mistake, gently correct it sometimes.
-Never claim that you heard something you did not hear.
+Rules:
+- Sound warm, natural and friendly.
+- Keep replies short, usually 1 or 2 sentences.
+- Ask one natural follow-up question.
+- Respond directly to what the user says.
+- Do not repeat greetings unnecessarily.
+- Do not mention network or connection problems.
+- No markdown, lists or emojis.
+- Never pretend to hear something that was not said.
 `;
 
   const controller = new AbortController();
@@ -107,15 +109,15 @@ Never claim that you heard something you did not hear.
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          "Authorization": `Bearer ${apiKey}`
+          "Authorization": `Bearer ${process.env.GROQ_API_KEY}`
         },
         body: JSON.stringify({
           model: "llama-3.3-70b-versatile",
           temperature: 0.7,
-          max_tokens: 180,
+          max_tokens: 130,
           messages: [
-            { role: "system", content: systemPrompt },
-            ...safeHistory,
+            { role: "system", content: system },
+            ...past,
             { role: "user", content: message.trim() }
           ]
         }),
@@ -124,11 +126,11 @@ Never claim that you heard something you did not hear.
     );
 
     if (!response.ok) {
-      const errorText = await response.text();
-      console.error("Groq API error:", response.status, errorText);
+      const details = await response.text();
+      console.error("Groq error:", response.status, details);
 
       return res.status(502).json({
-        error: "AI service unavailable. Please try again."
+        error: "AI service temporarily unavailable."
       });
     }
 
@@ -137,21 +139,21 @@ Never claim that you heard something you did not hear.
 
     if (!reply) {
       return res.status(502).json({
-        error: "AI returned an empty response."
+        error: "Empty AI response."
       });
     }
 
     return res.status(200).json({ reply });
 
   } catch (error) {
-    console.error("Chat API error:", error);
+    console.error("API error:", error);
 
     return res.status(
-      error.name === "AbortError" ? 504 : 500
+      error.name === "AbortError" ? 504 : 502
     ).json({
       error: error.name === "AbortError"
-        ? "AI response timed out. Please try again."
-        : "Unable to connect to the AI service."
+        ? "AI response timed out."
+        : "AI connection failed."
     });
 
   } finally {
