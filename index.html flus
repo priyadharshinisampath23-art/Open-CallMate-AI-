@@ -1,0 +1,45 @@
+
+async function flush() {
+  const text = buf.trim();
+  buf = "";
+  showLive("");
+
+  if (!text || !S.call || S.hold || S.muted) return;
+
+  stopRec();
+  clearTimeout(restartT);
+  clearTimeout(sendT);
+
+  if (S.lang === "auto") {
+    S.det = detect(text);
+  }
+
+  setState("thinking");
+  addMsg("user", text);
+
+  const id = ++gen;
+
+  try {
+    const reply = await ask(text);
+
+    if (id !== gen || !S.call || S.hold) return;
+
+    netFails = 0;
+    addMsg("riya", reply);
+    speak(reply);
+
+  } catch (error) {
+    if (id !== gen || !S.call || S.hold) return;
+
+    console.error("Conversation error:", error);
+
+    const fallback = {
+      english: "I'm here. Let's try that once more.",
+      tamil: "Naan inga dhaan irukken. Innum oru murai pesalaam.",
+      thanglish: "Naan inga dhaan irukken. Innoru vaati pesalaam."
+    };
+
+    addMsg("riya", fallback[curLang()] || fallback.english);
+    speak(fallback[curLang()] || fallback.english);
+  }
+}
