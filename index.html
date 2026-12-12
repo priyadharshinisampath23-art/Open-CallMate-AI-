@@ -1,327 +1,39 @@
-<!doctype html>
-<html lang="en"><head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#090817">
-<link rel="manifest" href="/manifest.json">
-<link rel="icon" href="/icons/icon.svg">
-<link rel="apple-touch-icon" href="/icons/icon-192.png">
-<title>CallMate</title>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#100b20">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./logo.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="./logo.svg">
+<title>CallMate AI</title>
 <style>
-:root{--bg:#090817;--p:#17112F;--v:#A855F7;--pu:#9333EA;--l:#C084FC;--t:#F3EEFF;--m:#9b93b8}
-*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
-html,body{height:100%}
-body{background:var(--bg);color:var(--t);font:16px system-ui,-apple-system,Segoe UI,Roboto,sans-serif;overflow:hidden}
-.scr{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;padding:max(22px,env(safe-area-inset-top)) 20px max(22px,env(safe-area-inset-bottom));overflow-y:auto}
-.scr.on{display:flex}
-.logo{display:flex;align-items:center;gap:10px;font-size:26px;font-weight:700;margin-top:10px}
-.logo svg{width:34px;height:34px;fill:var(--v)}
-.tag{color:var(--m);font-size:13px;margin:6px 0 18px;text-align:center}
-.card{width:100%;max-width:420px;background:var(--p);border-radius:20px;padding:16px;margin-bottom:12px}
-.card label{display:block;color:var(--m);font-size:12px;margin-bottom:8px;text-transform:uppercase;letter-spacing:.06em}
-select{width:100%;background:var(--bg);color:var(--t);border:1px solid #2c2350;border-radius:12px;padding:12px;font-size:16px}
-.chips{display:flex;gap:8px;flex-wrap:wrap}
-.chip{flex:1;min-width:30%;text-align:center;padding:10px 6px;border-radius:999px;background:var(--bg);border:1px solid #2c2350;color:var(--t);font-size:14px;cursor:pointer}
-.chip.on{background:var(--pu);border-color:var(--l)}
-.big{width:100%;max-width:420px;border:0;border-radius:999px;padding:16px;font-size:18px;font-weight:600;color:#fff;background:linear-gradient(135deg,var(--pu),var(--v));cursor:pointer}
-.row{display:flex;align-items:center;gap:8px;color:var(--m);font-size:13px;width:100%;max-width:420px;margin:10px 0}
-.link{background:none;border:0;color:var(--l);font-size:13px;margin-left:auto;cursor:pointer}
-.av{width:130px;height:130px;border-radius:50%;background:linear-gradient(135deg,var(--pu),var(--l));display:flex;align-items:center;justify-content:center;font-size:56px;font-weight:700;margin:40px 0 14px;position:relative}
-.av.pulse::after,.av.listening::after{content:"";position:absolute;inset:-10px;border-radius:50%;border:3px solid var(--l);animation:p 1.3s infinite}
-.av.speaking::after{content:"";position:absolute;inset:-10px;border-radius:50%;border:3px solid #fff;animation:p .7s infinite}
-@keyframes p{from{transform:scale(.9);opacity:.9}to{transform:scale(1.25);opacity:0}}
-.name{font-size:28px;font-weight:600}
-.sub{color:var(--m);margin-top:4px;font-size:15px}
-.live{min-height:22px;color:var(--l);font-size:14px;margin-top:8px;text-align:center;max-width:380px}
-.tr{width:100%;max-width:420px;flex:1;min-height:60px;overflow-y:auto;margin:10px 0;display:flex;flex-direction:column;gap:6px}
-.b{padding:8px 12px;border-radius:14px;font-size:14px;max-width:85%}
-.b.riya{background:var(--p);align-self:flex-start}
-.b.user{background:var(--pu);align-self:flex-end}
-.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;width:100%;max-width:340px;margin:8px 0}
-.ctl{background:var(--p);border:0;border-radius:20px;color:var(--t);padding:14px 4px;font-size:12px;display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer}
-.ctl i{font-style:normal;font-size:22px}
-.ctl.on{background:var(--pu)}
-.rnd{width:70px;height:70px;border-radius:50%;border:0;color:#fff;font-size:28px;cursor:pointer}
-.red{background:#e5484d}.grn{background:#2fb344}
-.acts{display:flex;gap:70px;margin-top:auto;padding-top:20px}
-#kp{position:absolute;inset:0;background:rgba(9,8,23,.96);display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;z-index:5}
-#kp.on{display:flex}
-#kd{font-size:30px;min-height:40px;letter-spacing:.1em}
-.keys{display:grid;grid-template-columns:repeat(3,76px);gap:12px}
-.keys button{height:76px;border-radius:50%;border:0;background:var(--p);color:var(--t);font-size:26px}
-</style></head><body>
-
-<!-- HOME -->
-<section id="home" class="scr on">
-  <div class="logo"><svg viewBox="0 0 24 24"><path d="M6.62 10.79c1.44 2.83 3.76 5.14 6.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z"/></svg>CallMate</div>
-  <p class="tag">Talk Naturally. Learn Confidently. Connect Better.</p>
-  <div class="card"><label>Topic</label><select id="topic"></select></div>
-  <div class="card"><label>Level</label><div class="chips" id="levels"></div></div>
-  <div class="card"><label>Language</label><div class="chips" id="langs"></div></div>
-  <div class="row"><input type="checkbox" id="hist" checked><span>Save conversation history on this device</span><button class="link" id="clr">Clear</button></div>
-  <button class="big" id="start">📞 Call Riya</button>
-</section>
-
-<!-- INCOMING -->
-<section id="incoming" class="scr">
-  <div class="av pulse">R</div><div class="name">Riya</div><div class="sub">CallMate · incoming call…</div>
-  <div class="acts"><button class="rnd red" id="decline">✕</button><button class="rnd grn" id="answer">✆</button></div>
-</section>
-
-<!-- ACTIVE -->
-<section id="active" class="scr">
-  <div class="av" id="av">R</div><div class="name">Riya</div>
-  <div class="sub"><span id="timer">00:00</span> · <span id="status">Connecting…</span></div>
-  <div class="live" id="live"></div>
-  <div class="tr" id="tr"></div>
-  <div class="grid">
-    <button class="ctl" id="bMute"><i>🎙️</i>Mute</button>
-    <button class="ctl" id="bKey"><i>⌗</i>Keypad</button>
-    <button class="ctl on" id="bSpk"><i>🔊</i>Speaker</button>
-    <button class="ctl" id="bHold"><i>⏸</i>Hold</button>
-    <button class="ctl" id="bRep"><i>🔁</i>Repeat</button>
-    <button class="ctl" id="bSay"><i>🗣️</i>Speak</button>
-  </div>
-  <button class="rnd red" id="bEnd">✆</button>
-  <div id="kp"><div id="kd"></div><div class="keys" id="keys"></div><button class="big" style="max-width:240px" id="kc">Close</button></div>
-</section>
-
-<!-- ENDED -->
-<section id="ended" class="scr">
-  <div class="name" style="margin-top:40px">Call ended</div>
-  <div class="sub" id="sum"></div>
-  <div class="tr" id="tr2" style="margin:18px 0"></div>
-  <button class="big" id="again">📞 Call again</button>
-  <button class="link" style="margin:14px 0" id="home2">Back to home</button>
-</section>
-
-<script>
-const $=s=>document.querySelector(s);
-const TOPICS=['Daily Conversation','Job Interview','Travel','Friends','Education','Business','General Communication','Self Introduction','College Life','Professional Communication'];
-const S={topic:TOPICS[0],level:'Beginner',lang:'auto',det:'english',state:'idle',call:false,muted:false,hold:false,speaker:true,msgs:[],sec:0};
-const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-let rec=null,restartT,sendT,ttsWD,tick,wake,buf='',gen=0,speakGen=0,netFails=0,watch;
-
-/* ---------- setup UI ---------- */
-$('#topic').innerHTML=TOPICS.map(t=>`<option>${t}</option>`).join('');
-$('#topic').onchange=e=>S.topic=e.target.value;
-function chips(id,items,key,cur){
-  const el=$(id);
-  el.innerHTML=items.map(([v,l])=>`<div class="chip ${v===cur?'on':''}" data-v="${v}">${l}</div>`).join('');
-  el.onclick=e=>{const c=e.target.closest('.chip');if(!c)return;S[key]=c.dataset.v;[...el.children].forEach(x=>x.classList.toggle('on',x===c))};
-}
-chips('#levels',[['Beginner','Beginner'],['Intermediate','Intermediate'],['Advanced','Advanced']],'level','Beginner');
-chips('#langs',[['auto','Auto'],['english','English'],['tamil','தமிழ்'],['thanglish','Thanglish']],'lang','auto');
-function show(id){document.querySelectorAll('.scr').forEach(s=>s.classList.toggle('on',s.id===id))}
-$('#start').onclick=()=>{show('incoming');ring(true)};
-$('#decline').onclick=()=>{ring(false);show('home')};
-$('#answer').onclick=answer;
-$('#again').onclick=()=>{show('incoming');ring(true)};
-$('#home2').onclick=()=>show('home');
-$('#clr').onclick=()=>{localStorage.removeItem('cm_hist');alert('History cleared')};
-
-/* ---------- language helpers ---------- */
-const THANG=/\b(nee|naan|enna|epdi|eppadi|illa|illai|irukka|iruken|irukken|poitiya|sapta|saptiya|romba|nalla|innaiku|inniku|vanga|poga|seri|aama|aamam|sollu|panra|pannu|enakku|unakku|da|di|machan|ennada)\b/i;
-function detect(t){return /[\u0B80-\u0BFF]/.test(t)?'tamil':THANG.test(t)?'thanglish':'english'}
-const curLang=()=>S.lang!=='auto'?S.lang:S.det;
-const recLang=()=>curLang()==='tamil'?'ta-IN':'en-IN';
-const GREET={english:'Hey! This is Riya. How are you doing today?',tamil:'ஹாய்! நான் ரியா. இன்னைக்கு எப்படி இருக்க?',thanglish:'Hey! Naan Riya. Innaiku eppadi irukka?'};
-const FALL={english:['Sorry, my connection is a bit weak. Could you say that again?','I am listening. Tell me more!'],tamil:['மன்னிக்கணும், நெட்வொர்க் கொஞ்சம் மெதுவா இருக்கு. திரும்ப சொல்றியா?'],thanglish:['Sorry, network konjam slow. Thirumba sollu?']};
-
-/* ---------- state / UI ---------- */
-const LABEL={idle:'Connected',listening:'Listening…',thinking:'Riya is thinking…',speaking:'Riya is speaking…'};
-function setState(s){
-  S.state=s;
-  $('#av').className='av '+(s==='listening'||s==='speaking'?s:'');
-  $('#status').textContent=S.hold?'On hold':S.muted?'Muted':LABEL[s];
-}
-function addMsg(role,text){
-  S.msgs.push({role,text});
-  const d=document.createElement('div');d.className='b '+role;d.textContent=text;
-  $('#tr').appendChild(d);$('#tr').scrollTop=1e6;
-}
-const showLive=t=>$('#live').textContent=t?'“'+t+'”':'';
-
-/* ---------- speech recognition (continuous with auto-restart) ---------- */
-function stopRec(){
-  if(!rec)return;const r=rec;rec=null;
-  r.onresult=r.onerror=r.onend=r.onstart=null;
-  try{r.abort()}catch(_){}
-}
-function scheduleRestart(ms){
-  clearTimeout(restartT);
-  restartT=setTimeout(startListen,ms??(200+Math.min(netFails,5)*500));
-}
-function startListen(){
-  if(!S.call||S.muted||S.hold||S.state==='speaking'||S.state==='thinking')return;
-  if(!SR){$('#status').textContent='Use Chrome on Android';return}
-  if(rec)return;
-  const r=new SR();rec=r;
-  r.lang=recLang();r.interimResults=true;r.continuous=false;r.maxAlternatives=1;
-  r.onstart=()=>{if(rec===r){setState('listening');netFails=0}};
-  r.onresult=e=>{
-    let fin='',itm='';
-    for(let i=e.resultIndex;i<e.results.length;i++){
-      const x=e.results[i];if(x.isFinal)fin+=x[0].transcript;else itm+=x[0].transcript;
-    }
-    if(itm)showLive(itm);
-    if(fin){
-      netFails=0;buf+=' '+fin;showLive(buf.trim());
-      clearTimeout(sendT);sendT=setTimeout(flush,800); // wait for short pauses
-    }
-  };
-  r.onerror=e=>{
-    if(e.error==='not-allowed'||e.error==='service-not-allowed'){fatalMic();return}
-    if(e.error==='network'){netFails++;if(netFails>2)$('#status').textContent='Reconnecting…'}
-    // no-speech / aborted / audio-capture: onend will restart automatically
-  };
-  r.onend=()=>{
-    if(rec!==r)return;rec=null;
-    if(S.state==='listening')setState('idle');
-    if(!buf.trim())scheduleRestart(); // if buf has text, flush() will run soon
-    else scheduleRestart(900);
-  };
-  try{r.start()}catch(_){rec=null;scheduleRestart(500)}
-}
-function fatalMic(){
-  stopRec();
-  $('#status').textContent='Mic blocked – allow microphone, then tap Speak';
-}
-
-/* ---------- AI request ---------- */
-async function ask(text){
-  const body=JSON.stringify({message:text,topic:S.topic,level:S.level,lang:curLang(),history:S.msgs.slice(-13,-1)});
-  for(let a=0;a<3;a++){
-    try{
-      const c=new AbortController();const t=setTimeout(()=>c.abort(),15000);
-      const r=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body,signal:c.signal});
-      clearTimeout(t);
-      if(!r.ok)throw 0;
-      const d=await r.json();if(d.reply)return d.reply;throw 0;
-    }catch(_){await new Promise(r=>setTimeout(r,500*(a+1)))}
-  }
-  throw 0;
-}
-async function flush(){
-  const text=buf.trim();buf='';showLive('');
-  if(!text||!S.call||S.hold||S.muted)return;
-  stopRec();clearTimeout(restartT);
-  if(S.lang==='auto')S.det=detect(text);
-  setState('thinking');addMsg('user',text);
-  const id=++gen;let reply;
-  try{reply=await ask(text)}catch(_){const f=FALL[curLang()];reply=f[Math.floor(Math.random()*f.length)]}
-  if(id!==gen||!S.call||S.hold)return;
-  addMsg('riya',reply);speak(reply);
-}
-
-/* ---------- text to speech (sentence queue, auto-resume mic) ---------- */
-function pick(lang){
-  const v=speechSynthesis.getVoices();const n=l=>l.replace('_','-');
-  return v.find(x=>n(x.lang)===lang&&/female|google/i.test(x.name))||v.find(x=>n(x.lang)===lang)||v.find(x=>n(x.lang).startsWith(lang.slice(0,2)));
-}
-function speak(text){
-  stopRec();speechSynthesis.cancel();setState('speaking');
-  const lang=/[\u0B80-\u0BFF]/.test(text)?'ta-IN':'en-IN';
-  const parts=(text.match(/[^.!?।]+[.!?।]*/g)||[text]).map(s=>s.trim()).filter(Boolean);
-  const my=++speakGen;let i=0;
-  const done=()=>{if(my!==speakGen)return;speakGen++;clearTimeout(ttsWD);setTimeout(()=>{if(S.call&&!S.hold){setState('idle');startListen()}},400)};
-  const next=()=>{
-    if(my!==speakGen)return;
-    if(i>=parts.length){done();return}
-    const u=new SpeechSynthesisUtterance(parts[i++]);
-    u.lang=lang;const v=pick(lang);if(v)u.voice=v;
-    u.rate=S.level==='Beginner'?0.85:0.98;u.volume=S.speaker?1:0.55;
-    u.onend=next;u.onerror=next;speechSynthesis.speak(u);
-  };
-  clearTimeout(ttsWD);
-  ttsWD=setTimeout(()=>{if(my===speakGen){speechSynthesis.cancel();done()}},4000+text.length*130); // Chrome TTS can hang
-  next();
-}
-speechSynthesis.onvoiceschanged=()=>{};
-
-/* ---------- call lifecycle ---------- */
-async function answer(){
-  ring(false);show('active');
-  Object.assign(S,{call:true,muted:false,hold:false,msgs:[],sec:0,det:'english'});
-  $('#tr').innerHTML='';$('#timer').textContent='00:00';
-  ['bMute','bHold'].forEach(i=>$('#'+i).classList.remove('on'));
-  try{
-    const st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}});
-    st.getTracks().forEach(t=>t.stop()); // permission only; recognition uses its own stream
-  }catch(_){fatalMic()}
-  try{wake=await navigator.wakeLock?.request('screen')}catch(_){}
-  tick=setInterval(()=>{S.sec++;$('#timer').textContent=String(Math.floor(S.sec/60)).padStart(2,'0')+':'+String(S.sec%60).padStart(2,'0')},1000);
-  watch=setInterval(()=>{ // watchdog: revive mic if it silently died (e.g. after ~2 minutes)
-    if(S.call&&!S.muted&&!S.hold&&!rec&&(S.state==='idle'||S.state==='listening'))startListen();
-  },2500);
-  const g=GREET[S.lang==='auto'?'english':S.lang];
-  setTimeout(()=>{if(S.call){addMsg('riya',g);speak(g)}},900); // short pause like a real pickup
-}
-function endCall(){
-  S.call=false;gen++;speakGen++;endTone();
-  stopRec();speechSynthesis.cancel();
-  [restartT,sendT,ttsWD].forEach(clearTimeout);clearInterval(tick);clearInterval(watch);
-  try{wake?.release()}catch(_){}
-  const turns=S.msgs.filter(m=>m.role==='user').length;
-  $('#sum').textContent=`${$('#timer').textContent} · ${turns} replies · ${S.topic} · ${S.level}`;
-  $('#tr2').innerHTML=S.msgs.map(m=>`<div class="b ${m.role}">${m.text.replace(/</g,'&lt;')}</div>`).join('');
-  if($('#hist').checked&&S.msgs.length){
-    // TODO(Supabase): replace this with an insert into your conversations table
-    const h=JSON.parse(localStorage.getItem('cm_hist')||'[]');
-    h.unshift({date:new Date().toISOString(),sec:S.sec,topic:S.topic,level:S.level,lang:curLang(),msgs:S.msgs});
-    localStorage.setItem('cm_hist',JSON.stringify(h.slice(0,20)));
-  }
-  show('ended');
-}
-$('#bEnd').onclick=endCall;
-
-/* ---------- call controls ---------- */
-$('#bMute').onclick=e=>{
-  S.muted=!S.muted;e.currentTarget.classList.toggle('on',S.muted);
-  if(S.muted){stopRec();clearTimeout(restartT);if(S.state==='listening')setState('idle')}else startListen();
-  setState(S.state);
-};
-$('#bHold').onclick=e=>{
-  S.hold=!S.hold;e.currentTarget.classList.toggle('on',S.hold);
-  if(S.hold){gen++;speakGen++;speechSynthesis.cancel();stopRec();clearTimeout(restartT);clearTimeout(sendT);buf='';setState('idle')}
-  else{setState('idle');startListen()}
-  setState(S.state);
-};
-$('#bRep').onclick=()=>{const l=[...S.msgs].reverse().find(m=>m.role==='riya');if(l&&!S.hold)speak(l.text)};
-$('#bSay').onclick=()=>{if(S.hold||!S.call)return;speechSynthesis.cancel();speakGen++;stopRec();setState('idle');S.muted=false;$('#bMute').classList.remove('on');startListen()};
-// Speaker button: browsers cannot switch Earpiece/Speaker/Bluetooth themselves.
-// Output route is chosen by Android; this button only changes Riya's loudness.
-$('#bSpk').onclick=e=>{S.speaker=!S.speaker;e.currentTarget.classList.toggle('on',S.speaker)};
-
-/* ---------- keypad ---------- */
-const FQ={1:[697,1209],2:[697,1336],3:[697,1477],4:[770,1209],5:[770,1336],6:[770,1477],7:[852,1209],8:[852,1336],9:[852,1477],'*':[941,1209],0:[941,1336],'#':[941,1477]};
-let ac;
-function beep(k){
-  try{ac=ac||new AudioContext();const g=ac.createGain();g.gain.value=.08;g.connect(ac.destination);
-  FQ[k].forEach(f=>{const o=ac.createOscillator();o.frequency.value=f;o.connect(g);o.start();o.stop(ac.currentTime+.12)})}catch(_){}
-}
-$('#keys').innerHTML=Object.keys(FQ).map(k=>`<button data-k="${k}">${k}</button>`).join('');
-$('#keys').onclick=e=>{const k=e.target.dataset.k;if(k){$('#kd').textContent+=k;beep(k)}};
-$('#bKey').onclick=()=>{$('#kd').textContent='';$('#kp').classList.add('on')};
-$('#kc').onclick=()=>$('#kp').classList.remove('on');
-
-/* ---------- ringtone & call tones (WebAudio, no files needed) ---------- */
-let ringT;
-function tone(freqs,start,dur,vol){
-  try{ac=ac||new AudioContext();ac.resume();
-  freqs.forEach(f=>{const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;g.gain.value=vol||.12;o.connect(g);g.connect(ac.destination);
-  o.start(ac.currentTime+start);o.stop(ac.currentTime+start+dur)})}catch(_){}
-}
-function ring(on){
-  clearInterval(ringT);if(!on){if(navigator.vibrate)navigator.vibrate(0);return}
-  const burst=()=>{tone([440,480],0,.35);tone([440,480],.5,.35);if(navigator.vibrate)navigator.vibrate([350,150,350])};
-  burst();ringT=setInterval(burst,2500);
-}
-function endTone(){tone([480,620],0,.18);tone([480,620],.28,.18)}
-
-/* ---------- misc ---------- */
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S.call&&!rec)startListen()});
-if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});
-</script>
-</body></html>
-  
+*{margin:0;padding:0;box-sizing:border-box}
+body{min-height:100vh;background:#090711;color:#fff;font-family:Arial,sans-serif;display:flex;justify-content:center;align-items:center}
+.app{width:100%;max-width:430px;min-height:100vh;background:linear-gradient(160deg,#211532,#100b20);padding:30px 22px;display:flex;flex-direction:column}
+.brand{text-align:center;font-size:27px;font-weight:bold;letter-spacing:1px;margin:20px 0 35px;display:flex;align-items:center;justify-content:center;gap:10px}
+.brand img{width:38px;height:38px;border-radius:10px}
+.purple{color:#c39aff}.hidden{display:none!important}
+button{cursor:pointer;border:0;color:#fff;font-weight:bold}
+.heading{text-align:center;font-size:23px;margin-bottom:10px}
+.description{color:#a99dbb;text-align:center;font-size:14px;margin-bottom:30px}
+.topics{display:grid;grid-template-columns:1fr 1fr;gap:13px}
+.topic{background:#2b203c;border:1px solid #49365f;border-radius:16px;padding:20px 10px;text-align:center;color:#fff;font-size:15px}
+.topic.selected{background:#7044a8;border-color:#c49aff;box-shadow:0 0 15px #a56bff55}
+.custom-topic,.mode{width:100%;background:#211831;color:#fff;border:1px solid #49365f;border-radius:13px;padding:15px;margin-top:18px;outline:none;font-size:15px}
+.mode{margin-top:12px;font-size:14px}
+.continue{width:100%;background:linear-gradient(120deg,#a66cff,#7042c5);padding:17px;border-radius:30px;margin-top:25px;font-size:16px}
+#callPage{display:flex;flex-direction:column;min-height:calc(100vh - 60px)}
+.call-header{text-align:center;padding-top:30px}
+.call-name{font-size:29px;font-weight:bold;letter-spacing:1px}
+.call-time{font-size:34px;margin-top:35px;font-weight:300;font-variant-numeric:tabular-nums}
+.call-status{color:#bba6d8;font-size:14px;margin-top:12px}
+.call-topic{color:#8f7ca7;font-size:12px;margin-top:8px}
+.captions{margin-top:22px;min-height:96px;text-align:center;font-size:14px;line-height:1.5}
+.captions .you{color:#a99dbb}.captions .ai{color:#fff;margin-top:6px}
+.fix{margin-top:10px;background:#2b203c;border:1px solid #49365f;border-radius:12px;padding:10px;font-size:13px;text-align:left}
+.fix b{color:#7be0a8}.fix i{color:#c39aff;font-style:normal;display:block;margin-top:4px}
+.call-controls{display:grid;grid-template-columns:repeat(3,1fr);gap:30px 15px;margin:auto 0;padding:30px 0}
